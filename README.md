@@ -350,7 +350,7 @@ hue:  forest…olive……amber……orange……red……dark-red
 
 A half-full bar fades from forest-green at cell 0 through olive at cell 4. The rightmost filled cell tells you which tier you're in, and empty cells are dim grey 240.
 
-The bar and the `N%` label both show the payload's raw `used_percentage`, at 10% per cell. Since Claude Code v2.1.336 that is a percentage of your **auto-compact window**, not the model's full window. The window defaults to 400k on native 1M models and can be changed with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` or `autoCompactWindow`. When auto-compact is off, it is the model's `context_window_size`. So the bar reads as runway until compaction. On a 1M model with the default 400k window, 200k tokens shows a half-full bar labeled `50%`.
+The bar and the `N%` label both show the payload's raw `used_percentage`, at 10% per cell. Since Claude Code v2.1.336 that is a percentage of your **auto-compact window**, not the model's full window. The window defaults to 400k on native 1M models and can be changed with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` or `autoCompactWindow`. When auto-compact is off, it is the model's `context_window_size`. So the bar reads as runway until compaction. On a 1M model with the default 400k window, 200k tokens shows a half-full bar labeled `50%`. On Claude Code older than v2.1.336, `used_percentage` is a percentage of the full window, so on a 1M model the skull appears at 800k.
 
 At `≥ 80%` the filled cells blink red and a `` skull is prefixed, which means compaction (or the hard limit) is close. Empty cells stay dim grey, so the bar still reads as "how full" at a glance. The compact token count after the bar (`200k`) is the absolute context size.
 

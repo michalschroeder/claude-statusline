@@ -228,9 +228,12 @@ const fg256 = (code, s) => `\x1b[38;5;${code}m${s}\x1b[0m`;
 function buildContextBar(usedPct, icons) {
   if (usedPct == null) return '';
 
-  const displayPct = Math.max(0, Math.min(100, Math.round(usedPct)));
-  const filled = Math.min(10, Math.floor(displayPct / 10));
-  const isPanic = displayPct >= 80;
+  // Fill and panic use the unrounded value so 79.6% doesn't trip the ≥80% skull
+  // (or 9.5% fill a cell); rounding is only for the label.
+  const pct = Math.max(0, Math.min(100, usedPct));
+  const displayPct = Math.round(pct);
+  const filled = Math.floor(pct / 10);
+  const isPanic = pct >= 80;
 
   // Panic: keep the honest fill count — recolor the filled cells blink-red and prefix a
   // skull. Empty cells stay dim grey so the bar still reads "how full" at a glance.

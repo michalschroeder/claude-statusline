@@ -17,12 +17,13 @@ function inpPct(used) {
 }
 // Payload with tokens + a percentage whose denominator is the auto-compact window
 // (CC ≥ v2.1.336): `window` = 400k default on 1M models, or CLAUDE_CODE_AUTO_COMPACT_WINDOW.
-function inpWin(tokens, window) {
+// `modelSize` = the model's full context_window_size.
+function inpWin(tokens, window, modelSize = 1_000_000) {
   const i = baseInput();
   i.context_window = {
     used_percentage: (tokens / window) * 100,
     total_input_tokens: tokens,
-    context_window_size: 1_000_000,
+    context_window_size: modelSize,
   };
   return i;
 }
@@ -116,8 +117,21 @@ test('auto-compact off on 1M: 500k tokens (50% of 1M) → 5 cells, no panic', as
 });
 
 test('200k model: 160k tokens (80%) → panic', async () => {
-  const raw = await runRaw(inpWin(160_000, 200_000));
+  const raw = await runRaw(inpWin(160_000, 200_000, 200_000));
   assert.ok(raw.includes(PANIC_CODE));
+});
+
+test('79.6% → 7 cells, no panic (threshold uses unrounded value; label rounds to 80%)', async () => {
+  const raw = await runRaw(inpPct(79.6));
+  assert.ok(raw.includes(cellCode(6)));
+  assert.ok(!raw.includes(cellCode(7)));
+  assert.ok(!raw.includes(PANIC_CODE));
+  assert.ok(stripAnsi(raw).includes('80%'));
+});
+
+test('9.5% → 0 cells (fill uses unrounded value)', async () => {
+  const raw = await runRaw(inpPct(9.5));
+  for (let i = 0; i < 10; i++) assert.ok(!raw.includes(cellCode(i)));
 });
 
 test('usedPct=0 with non-zero tokens → 0 cells, no panic', async () => {
