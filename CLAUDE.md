@@ -188,30 +188,17 @@ Each segment is emitted only when its source field is present/non-empty. Separat
 | duration | `cost.total_duration_ms` | `󰔛`; `Ns` / `Nm` / `Nh Nm` |
 | lines | `cost.total_lines_added` / `total_lines_removed` | `󰷈 +A -R` (green/red) |
 | rate limits (`ratelimits`) | `rate_limits.five_hour.used_percentage`, `rate_limits.seven_day.used_percentage`, `rate_limits.spend_limit` | `󰔚 5h N%`, `󰃭 7d N%`, `󰖄 $used/$limit <period> ↻ Mon D` (`N%` form pre-2.1.284), joined with `·`. Spend chip = Claude apps gateway only (never on a direct claude.ai login); dim <80%, yellow ≥80, red ≥100 (from usd when present, else `used_percentage`); reset date in UTC for a monthly period, else local `Mon D HH:MM` — details in `formatSpendLimit` |
-| context | `context_window.used_percentage` (falls back to `100 − remaining_percentage`), `context_window.total_input_tokens` | 10-cell block bar with per-cell coloring (256-color "ramp B": forest → olive → amber → red), dim grey empty cells, `N%` of panic threshold, followed by dim compact input tokens `Xk󰁝`. Replaces the prior standalone `tokens` segment — single segment name `context` |
+| context | `context_window.used_percentage` (falls back to `100 − remaining_percentage`), `context_window.total_input_tokens` | 10-cell block bar with per-cell coloring (256-color "ramp B": forest → olive → amber → red), dim grey empty cells, `N%` = raw `used_percentage` (% of the auto-compact window), followed by dim compact input tokens `Xk󰁝`. Replaces the prior standalone `tokens` segment — single segment name `context` |
 
 ### Context bar — per-cell palette and thresholds
 
 The bar has 10 cells. Each filled cell gets its own 256-color code from `CTX_RAMP` (`[34, 70, 106, 142, 178, 214, 208, 202, 196, 160]` — forest-green → olive → amber → red → dark-red); empty cells use `CTX_EMPTY` (240, dim grey). So a half-full bar literally fades from forest-green at cell 0 through olive at cell 4; the rightmost filled cell tells you which tier you're in.
 
-The **10 cells span the model's full context window**, so the bar fill honestly reflects usage and always agrees with the `N%` label — 500k of a 1M model reads as a half-full bar. The 500k danger line is conveyed by **color** (the filled cells go blink-red + a `` skull is prefixed), **not** by cramming the bar to full.
+**Purely percent-driven**: `filled = floor(used_percentage / 10)`, panic at `used_percentage ≥ 80`; the `N%` label is the raw `used_percentage`. `total_input_tokens` only feeds the dim `Xk` suffix — it never affects fill or panic.
 
-**Token-driven fill** (when `total_input_tokens > 0` AND `used_percentage > 0`):
+**Why no token-based tiers**: since Claude Code v2.1.336, `used_percentage` is % of the **auto-compact window** (`auto` = 400k on native-1M models; `CLAUDE_CODE_AUTO_COMPACT_WINDOW` / `autoCompactWindow` override; the model's `context_window_size` when auto-compact is off). The bar therefore reads "runway until compaction". The old renderer inferred the window as `tokens / (pct/100)` and only recognised 200k/1M — a 400k auto-compact window fell into the 200k tier (skull at 160k, full bar at 200k). Don't reintroduce inference: the percentage already carries the right denominator. On CC < v2.1.336 the same code reads % of the full window (skull at 800k on 1M) — accepted trade-off, the old 500k danger line is gone. Fill and panic use the unrounded `used_percentage`; only the label is rounded.
 
-| Model | Cell step (= window/10) | Panic (blink-red + `` skull) |
-|---|---|---|
-| 200k | 20k tokens / cell | `≥ 160k` tokens (cell 8 = 80%, restores the prior contract) |
-| 1M   | 100k tokens / cell | `≥ 500k` tokens (cell 5 = the danger line) |
-
-So a 200k model fills cell N at `20k · N` tokens; a 1M model fills cell N at `100k · N` tokens. The 200k tier keeps the historical "blink+skull at 80%" alarm (cell 8); the 1M tier panics at the explicit 500k danger line — which is cell 5 (half the bar), where `/compact` or handoff should already be considered.
-
-**Percent-driven fallback** (when `total_input_tokens` is missing OR the inference is unreliable — e.g. `used_percentage == 0`): `filled = floor(used_percentage / 10)`; panic at `used_percentage ≥ 80` (matches the original contract). Same per-cell ramp.
-
-**Panic mode**: the filled cells switch to blink-red and a `` skull is prefixed; empty cells stay dim grey so the bar still reads "how full" at a glance (e.g. 5 blink-red + 5 grey at 500k). The `N%` label keeps showing the raw `used_percentage` (% of context window) — the skull + blink convey severity, the number and fill both tell the user how much of the actual context is consumed.
-
-**1M detection**: inferred `total = total_input_tokens / (used_percentage / 100)`. The 1M tier engages only when `800k < total < 1.2M` — a tight band that accepts integer-rounded 1M payloads but rejects cumulative-token leaks (e.g. a 200k-model session with cumulative input around 600k would have inferred ≈ 750k and stays on 200k thresholds).
-
-**Display percentage**: the `N%` label is the raw `used_percentage` from the payload — i.e. the model's actual context usage — and now **matches the bar fill on both tiers** (both are % of the window). E.g. 218k tokens on a 1M model renders a 2-cell bar with label `22%` (218k is 22% of the 1M window).
+**Panic mode**: the filled cells switch to blink-red and a `` skull is prefixed; empty cells stay dim grey so the bar still reads "how full" at a glance.
 
 ## Configuration
 

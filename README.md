@@ -350,20 +350,9 @@ hue:  forest…olive……amber……orange……red……dark-red
 
 A half-full bar fades from forest-green at cell 0 through olive at cell 4. The rightmost filled cell tells you which tier you're in, and empty cells are dim grey 240.
 
-The 10 cells always span the full window, so the fill equals actual usage. Step size and panic threshold scale with the model:
+The bar and the `N%` label both show the payload's raw `used_percentage`, at 10% per cell. Since Claude Code v2.1.336 that is a percentage of your **auto-compact window**, not the model's full window. The window defaults to 400k on native 1M models and can be changed with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` or `autoCompactWindow`. When auto-compact is off, it is the model's `context_window_size`. So the bar reads as runway until compaction. On a 1M model with the default 400k window, 200k tokens shows a half-full bar labeled `50%`. On Claude Code older than v2.1.336, `used_percentage` is a percentage of the full window, so on a 1M model the skull appears at 800k.
 
-| Model | Cell step (= window/10) | Panic (blink-red + ``) |
-|---|---|---|
-| 200k | 20k tokens / cell | `≥ 160k` tokens (cell 8 = 80%) |
-| 1M   | 100k tokens / cell | `≥ 500k` tokens (cell 5 = danger line) |
-
-The 200k tier panics at 80%, early enough to be a loud warning. The 1M tier panics at the 500k danger line, which is cell 5, half the bar, and the point where `/compact` or a handoff should already be on the table. Past the panic threshold the filled cells blink red and a `` skull is prefixed. Empty cells stay dim grey, so the bar still reads as "how full" at a glance: at 500k of 1M you get five blinking cells and five grey ones.
-
-The 1M tier is detected by inferring `total = total_input_tokens / (used_percentage / 100)`, and engages only when `800k < total < 1.2M`. That tight band accepts integer-rounded 1M payloads while rejecting cumulative-token leaks that would otherwise promote a 200k model into the 1M tier.
-
-When `total_input_tokens` is missing, or the inference is unreliable because `used_percentage == 0` leaves the inferred total undefined, the bar falls back to 10% per cell with the same ramp and panics at 80%.
-
-The `N%` label is the raw `used_percentage` from the payload, i.e. the model's actual context usage, and the bar fill agrees with it on both tiers, since both are a percentage of the full window. So 218k tokens on a 1M model renders a 2-cell bar labeled `22%`. The danger line is conveyed by color, blink-red plus the skull past 500k, not by a mismatched fill.
+At `≥ 80%` the filled cells blink red and a `` skull is prefixed, which means compaction (or the hard limit) is close. Empty cells stay dim grey, so the bar still reads as "how full" at a glance. The compact token count after the bar (`200k`) is the absolute context size.
 
 Inside a worktree, when the branch name matches `worktree-<name>`, the branch chip is hidden, because the worktree chip already says it. The branch chip comes back the moment the branch diverges through a manual checkout, a detached HEAD or a rename.
 

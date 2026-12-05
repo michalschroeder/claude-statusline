@@ -212,56 +212,28 @@ const fg256 = (code, s) => `\x1b[38;5;${code}m${s}\x1b[0m`;
 /**
  * Build context bar with per-cell colored progress indicator.
  *
- * 10 cells span the model's FULL context window (cell N fills at window/10 · N
- * tokens), so the bar's fill honestly reflects usage: 500k of a 1M model reads as a
- * half-full bar and agrees with the "50%" label. Danger is signalled by COLOR — the
- * filled cells go blink-red and a skull is prefixed once usage crosses the panic
- * cell — NOT by cramming the bar to full. Each safe cell is colored by CTX_RAMP[index]
- * (fades green→amber as the bar grows); empty cells are dim grey.
+ * Bar and label both show the payload's raw `used_percentage` — since Claude Code
+ * v2.1.336 that is % of the AUTO-COMPACT window (400k by default on native-1M
+ * models, or CLAUDE_CODE_AUTO_COMPACT_WINDOW), falling back to the model's full
+ * `context_window_size` when auto-compact is off. So the bar reads "runway until
+ * compaction": cell N fills at N·10%, each safe cell is colored by CTX_RAMP[index]
+ * (fades green→amber), empty cells are dim grey, and at ≥80% the filled cells go
+ * blink-red with a skull prefixed — compaction (or the hard limit) is close.
  *
- *   200k model: cell N fills at 20k·N tokens · panic (blink-red + skull) ≥ 160k (cell 8, 80%)
- *   1M model:   cell N fills at 100k·N tokens · panic (blink-red + skull) ≥ 500k (cell 5, the danger line)
- *
- * 1M detection: inferred total = inputTokens / (usedPct/100). Engages only when the
- * inferred total lands close to 1M (within ±200k → band (800k, 1.2M)). Outside that
- * narrow band — including cumulative-session interpretations that fall in (500k, 800k)
- * — we use 200k thresholds. When inputTokens is missing OR the inference is unreliable
- * (usedPct=0), falls back to percentage-driven fill (10% per cell, panic at ≥80%).
- *
- * displayPct = the raw "% of context window used" from the payload — the label the
- * user expects. It now matches the bar fill on both tiers (both are % of the window).
+ * Deliberately no token-based tier inference: the old `tokens / (pct/100)` guess
+ * assumed the denominator was the model window, and since v2.1.336 it lands on the
+ * auto-compact window (e.g. 400k), which mis-tiered 1M sessions as 200k (skull at
+ * 160k). The percentage already carries the right denominator.
  */
-function buildContextBar(usedPct, inputTokens, icons) {
+function buildContextBar(usedPct, icons) {
   if (usedPct == null) return '';
 
-  const canInferTotal = inputTokens > 0 && usedPct > 0;
-  const inferredTotal = canInferTotal ? inputTokens / (usedPct / 100) : 0;
-  // Tighter band: must be within ±200k of 1M. Catches cumulative-token leaks in (500k, 800k)
-  // that the older (500k, 1.3M) band let through.
-  const isLargeCtx = inferredTotal > 800_000 && inferredTotal < 1_200_000;
-  // The 10 cells span the model's full window, so the fill = actual usage.
-  const windowTokens = isLargeCtx ? 1_000_000 : 200_000;
-  const stepTokens = windowTokens / 10; // 100k (1M) or 20k (200k) per cell
-  // Panic cell = the danger line, in cells: 1M tier at ≥500k (cell 5), 200k tier at
-  // ≥160k (cell 8, 80% — the long-standing early-warning contract).
-  const panicCell = isLargeCtx ? 5 : 8;
-
-  // Use the token-driven path only when we can trust the inference: canInferTotal
-  // already requires inputTokens > 0 AND usedPct > 0. usedPct=0 with non-zero
-  // inputTokens makes inference undefined → fall back to the percent path (which
-  // renders 0 cells, no premature coloring of a possibly-1M session).
-
-  const displayPct = Math.max(0, Math.min(100, Math.round(usedPct)));
-
-  let filled, isPanic = false;
-  if (canInferTotal) {
-    filled = Math.min(10, Math.floor(inputTokens / stepTokens));
-    if (filled >= panicCell) isPanic = true;
-  } else {
-    // Restore the prior contract: blink+skull at ≥80% when the renderer is in fallback.
-    if (displayPct >= 80) isPanic = true;
-    filled = Math.min(10, Math.floor(displayPct / 10));
-  }
+  // Fill and panic use the unrounded value so 79.6% doesn't trip the ≥80% skull
+  // (or 9.5% fill a cell); rounding is only for the label.
+  const pct = Math.max(0, Math.min(100, usedPct));
+  const displayPct = Math.round(pct);
+  const filled = Math.floor(pct / 10);
+  const isPanic = pct >= 80;
 
   // Panic: keep the honest fill count — recolor the filled cells blink-red and prefix a
   // skull. Empty cells stay dim grey so the bar still reads "how full" at a glance.
@@ -481,7 +453,7 @@ function render(data, env) {
     }
 
     // Context bar (with input token count appended)
-    const ctxBar = buildContextBar(usedPct, inputTokens, icons);
+    const ctxBar = buildContextBar(usedPct, icons);
     if (ctxBar) {
       const inStr = formatCompact(inputTokens);
       const suffix = inStr ? ` ${dim(`${icons.rsep} ${inStr}`)}` : '';

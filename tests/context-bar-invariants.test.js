@@ -26,65 +26,35 @@ function labelPct(plain) {
 const isPanic = (raw) => raw.includes(PANIC_CODE);
 
 // ─── Bar-vs-panic invariant ──────────────────────────────────────────────────
-// The contract: panic fires exactly when the bar would otherwise reach panicCell.
-//   200k tier: panicCell=8 (20k/cell) → panic iff tokens >= 160_000
-//   1M tier:   panicCell=5 (100k/cell) → panic iff tokens >= 500_000
-//   percent fallback:       panic iff displayPct >= 80
+// The contract: panic iff displayPct >= 80, and total_input_tokens never changes
+// the bar (used_percentage already carries the auto-compact/model denominator).
 
-test('invariant: 200k tier — panic iff tokens >= 160k (sweep 0..200k step 5k)', async () => {
-  for (let tok = 0; tok <= 200_000; tok += 5_000) {
-    const usedPct = tok / 2_000; // inferred total = 200k
-    const raw = await runRaw(inpTok(usedPct, tok));
-    const expected = tok >= 160_000;
-    assert.equal(isPanic(raw), expected,
-      `200k tier @ ${tok} tokens: expected panic=${expected}, got panic=${isPanic(raw)}`);
+test('invariant: tokens do not affect fill or panic (sweep pct × token counts)', async () => {
+  for (let p = 0; p <= 100; p += 10) {
+    const ref = await runRaw(inpPct(p));
+    for (const tok of [50_000, 200_000, 400_000, 900_000]) {
+      const raw = await runRaw(inpTok(p, tok));
+      assert.equal(isPanic(raw), p >= 80, `${p}% @ ${tok} tokens`);
+      const bar = (s) => stripAnsi(s).match(/[█░]{10}/)[0];
+      assert.equal(bar(raw), bar(ref), `${p}% @ ${tok} tokens: bar differs from percent-only`);
+    }
   }
 });
 
-test('invariant: 1M tier — panic iff tokens >= 500k (sweep 0..600k step 25k)', async () => {
-  for (let tok = 0; tok <= 600_000; tok += 25_000) {
-    const usedPct = tok / 10_000; // inferred total = 1M
-    const raw = await runRaw(inpTok(usedPct, tok));
-    const expected = tok >= 500_000;
-    assert.equal(isPanic(raw), expected,
-      `1M tier @ ${tok} tokens: expected panic=${expected}, got panic=${isPanic(raw)}`);
-  }
-});
-
-test('invariant: percent fallback — panic iff displayPct >= 80 (sweep 0..100)', async () => {
+test('invariant: percent — panic iff displayPct >= 80 (sweep 0..100)', async () => {
   for (let p = 0; p <= 100; p++) {
     const raw = await runRaw(inpPct(p));
     const expected = p >= 80;
     assert.equal(isPanic(raw), expected,
-      `fallback @ ${p}%: expected panic=${expected}, got panic=${isPanic(raw)}`);
+      `pct @ ${p}%: expected panic=${expected}, got panic=${isPanic(raw)}`);
   }
 });
 
 // ─── Dense usedPct sweep — label MUST equal raw used_percentage ──────────────
 
-test('label sweep: percent-only fallback — label === used_percentage for 0..100', async () => {
+test('label sweep: label === used_percentage for 0..100', async () => {
   for (let p = 0; p <= 100; p++) {
     const plain = stripAnsi(await runRaw(inpPct(p)));
-    assert.equal(labelPct(plain), p, `fallback @ ${p}% → got "${labelPct(plain)}%" in: ${plain}`);
-  }
-});
-
-test('label sweep: 200k tier — label === round(usedPct) across token range', async () => {
-  // tokens 0..200_000 step 4_000 → usedPct 0..100 step 2.
-  for (let tok = 0; tok <= 200_000; tok += 4_000) {
-    const usedPct = tok / 2_000;
-    const plain = stripAnsi(await runRaw(inpTok(usedPct, tok)));
-    assert.equal(labelPct(plain), Math.round(usedPct),
-      `200k @ ${tok} tokens (${usedPct}%) → got "${labelPct(plain)}%"`);
-  }
-});
-
-test('label sweep: 1M tier — label === round(usedPct) across token range', async () => {
-  // tokens 0..600_000 step 12_000 → usedPct 0..60 step 1.2.
-  for (let tok = 0; tok <= 600_000; tok += 12_000) {
-    const usedPct = tok / 10_000;
-    const plain = stripAnsi(await runRaw(inpTok(usedPct, tok)));
-    assert.equal(labelPct(plain), Math.round(usedPct),
-      `1M @ ${tok} tokens (${usedPct}%) → got "${labelPct(plain)}%"`);
+    assert.equal(labelPct(plain), p, `pct @ ${p}% → got "${labelPct(plain)}%" in: ${plain}`);
   }
 });

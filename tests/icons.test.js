@@ -79,7 +79,7 @@ function richInput(stateDir, projectDir, session) {
   i.agent = { name: 'feature-dev' };
   i.worktree = { name: 'wt-foo' };
   i.cost = { total_duration_ms: 45000, total_lines_added: 3, total_lines_removed: 1 };
-  // 1M tier, no panic — exercises barFill (per-cell ramp) + barEmpty + rsep (token suffix).
+  // 22%, no panic — exercises barFill (per-cell ramp) + barEmpty + rsep (token suffix).
   i.context_window = { used_percentage: 22, total_input_tokens: 218000 };
   i.rate_limits = { five_hour: { used_percentage: 50 }, seven_day: { used_percentage: 20 } };
   return i;
@@ -90,7 +90,7 @@ function richInput(stateDir, projectDir, session) {
 // elsewhere in the output (notably ascii '-' which collides between barEmpty,
 // hr, the lines '-1', the tmp dir basename, etc.).
 //
-// richInput renders: 2 filled + 8 empty cells (1M @ 22% of the full window), hr rule ≥20 chars,
+// richInput renders: 2 filled + 8 empty cells (22%), hr rule ≥20 chars,
 // branch `main`, worktree `wt-foo`, duration `45s`, rate limits `50%`/`20%`,
 // vim `NORMAL`, agent `feature-dev`.
 const PARITY_CASES = [
