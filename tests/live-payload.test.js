@@ -50,8 +50,8 @@ test('fixture: full payload renders all expected segments', async () => {
   assert.match(plain, /7d 18%/, 'rate limit 7d');
   assert.match(plain, /22%/, 'context label = raw used_percentage');
   assert.match(plain, /218k/, 'compact input tokens');
-  // 1M tier inferred (218k / 0.22 ≈ 991k, within (800k, 1.2M)) → no panic.
-  assert.ok(!raw.includes(PANIC_CODE), 'no panic for 1M @ 22%');
+  // 22% of the auto-compact window → no panic.
+  assert.ok(!raw.includes(PANIC_CODE), 'no panic @ 22%');
 });
 
 test('fixture: 200k panic payload triggers blink+skull', async () => {
