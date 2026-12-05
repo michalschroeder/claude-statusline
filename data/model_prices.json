@@ -17,6 +17,16 @@
       "us": 1.1
     }
   },
+  "claude-fable-5-2": {
+    "input_cost_per_token": 0.000008,
+    "output_cost_per_token": 0.00004,
+    "cache_creation_input_token_cost": 0.00001,
+    "cache_read_input_token_cost": 0.0000002,
+    "provider_specific_entry": {
+      "us": 1.1,
+      "fast": 2
+    }
+  },
   "claude-mythos-5": {
     "input_cost_per_token": 0.00001,
     "output_cost_per_token": 0.00005,
@@ -33,6 +43,16 @@
     "cache_read_input_token_cost": 0.00000025,
     "provider_specific_entry": {
       "us": 1.1
+    }
+  },
+  "claude-mythos-5-2": {
+    "input_cost_per_token": 0.000008,
+    "output_cost_per_token": 0.00004,
+    "cache_creation_input_token_cost": 0.00001,
+    "cache_read_input_token_cost": 0.0000002,
+    "provider_specific_entry": {
+      "us": 1.1,
+      "fast": 2
     }
   },
   "claude-opus-5": {
@@ -85,6 +105,7 @@
     "cache_creation_input_token_cost": 0.000005,
     "cache_read_input_token_cost": 0.0000002,
     "provider_specific_entry": {
+      "us": 1.1,
       "fast": 2
     }
   },
@@ -110,17 +131,13 @@
     "input_cost_per_token": 0.000003,
     "output_cost_per_token": 0.000015,
     "cache_creation_input_token_cost": 0.00000375,
-    "cache_read_input_token_cost": 0.0000003,
-    "input_cost_per_token_above_200k_tokens": 0.000006,
-    "output_cost_per_token_above_200k_tokens": 0.0000225,
-    "cache_creation_input_token_cost_above_200k_tokens": 0.0000075,
-    "cache_read_input_token_cost_above_200k_tokens": 0.0000006
+    "cache_read_input_token_cost": 0.0000003
   },
   "claude-sonnet-5-5": {
     "input_cost_per_token": 0.000002,
     "output_cost_per_token": 0.00001,
     "cache_creation_input_token_cost": 0.0000025,
-    "cache_read_input_token_cost": 0.0000002,
+    "cache_read_input_token_cost": 0.0000001,
     "provider_specific_entry": {
       "us": 1.1
     }
@@ -130,5 +147,14 @@
     "output_cost_per_token": 0.000005,
     "cache_creation_input_token_cost": 0.00000125,
     "cache_read_input_token_cost": 0.0000001
+  },
+  "claude-haiku-5-5": {
+    "input_cost_per_token": 0.0000001,
+    "output_cost_per_token": 0.0000005,
+    "cache_creation_input_token_cost": 0.000000125,
+    "cache_read_input_token_cost": 0.00000001,
+    "provider_specific_entry": {
+      "us": 1.1
+    }
   }
 }
